@@ -10,7 +10,7 @@ DATA_DIR = PROJECT_ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 
-LISTINGS_CSV = RAW_DIR / "listings" / "Malaysia_property_data.csv"
+LISTINGS_CSV = RAW_DIR / "listings"
 LEASES_DIR = RAW_DIR / "leases"
 FAQ_DIR = RAW_DIR / "faq"
 
