@@ -16,16 +16,8 @@ WHAT THIS FILE DOES
 HOW THE REST OF THE PROJECT USES IT
     tests/evaluate.py runs the stages one after another and measures how often the correct
     listing shows up near the top. The chatbot will end up using Stage 4.
-
-TRY IT FROM THE TERMINAL (from the project root, with the virtual environment active)
-    python -m src.retrieval.search "condo near a mall with a pool" --stage 2 --alpha 0.5
-    python -m src.retrieval.search "condo near a mall with a pool" --stage 4 --alpha 0.5 --state Penang --min-bedrooms 3
-
-    (--stage 1 ignores --alpha. Stages 1 and 2 ignore the filters. Every search costs 1 Cohere
-    call, and stage 4 costs 1 more for the rerank.)
 """
 
-import argparse
 from contextlib import contextmanager
 
 from weaviate.classes.query import Filter, MetadataQuery, Rerank
@@ -272,54 +264,3 @@ def stage3_hybrid_with_filters(collection, query, alpha, filters, limit=5):
 def stage4_hybrid_filters_rerank(collection, query, alpha, filters, limit=5):
     return search_listings(collection, query, alpha=alpha, limit=limit, rerank=True, **filters)
 
-
-# =============================================================================
-# TRY IT FROM THE TERMINAL
-# =============================================================================
-
-def show(title, results):
-    """Prints the results as readable lines."""
-    print(f"\n=== {title} ===")
-    for r in results:
-        p = r["properties"]
-        price = p.get("price_rm")
-        price_text = f"RM{price:,}" if price else "price n/a"
-        score = f"{r['score']:.3f}" if r["score"] is not None else "n/a"
-        rerank_text = f" | rerank={r['rerank_score']:.3f}" if r["rerank_score"] is not None else ""
-        print(f"{r['rank']}. ad_id={r['ad_id']} | {p.get('building_name')} | {p.get('city')}, {p.get('state')} | "
-              f"{p.get('bedrooms')} bed | {price_text} | score={score}{rerank_text}")
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Try one pipeline stage from the terminal.")
-    parser.add_argument("query", help='the question, in quotes, e.g. "condo near a mall with a pool"')
-    parser.add_argument("--stage", type=int, choices=[1, 2, 3, 4], default=2, help="which pipeline stage (default 2)")
-    parser.add_argument("--alpha", type=float, default=0.5, help="0 = keyword only, 1 = vector only (stages 2-4)")
-    parser.add_argument("--limit", type=int, default=5, help="how many results")
-    # a few filters (stages 3 and 4 only); the full list lives in build_filter()
-    parser.add_argument("--state")
-    parser.add_argument("--min-bedrooms", type=int)
-    parser.add_argument("--max-price", type=int)
-    parser.add_argument("--facilities", nargs="+", help='e.g. --facilities "swimming pool" gymnasium')
-    args = parser.parse_args()
-
-    filters = {name: value for name, value in {
-        "state": args.state, "min_bedrooms": args.min_bedrooms,
-        "max_price": args.max_price, "facilities": args.facilities}.items() if value is not None}
-    if filters and args.stage < 3:
-        print("(note: filters are ignored in stages 1 and 2)")
-
-    with open_listings() as listings:
-        if args.stage == 1:
-            results = stage1_vector_search(listings, args.query, args.limit)
-        elif args.stage == 2:
-            results = stage2_hybrid_search(listings, args.query, args.alpha, args.limit)
-        elif args.stage == 3:
-            results = stage3_hybrid_with_filters(listings, args.query, args.alpha, filters, args.limit)
-        else:
-            results = stage4_hybrid_filters_rerank(listings, args.query, args.alpha, filters, args.limit)
-    show(f"stage {args.stage}", results)
-
-
-if __name__ == "__main__":
-    main()
