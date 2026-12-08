@@ -6,21 +6,23 @@ Loads data/processed/listings_clean.jsonl into the Weaviate "Listings" collectio
 Run from the project root, with the virtual environment active:
     python -m src.ingestion.import_listings          # imports the sample (LISTINGS_SAMPLE_SIZE rows from config.py)
     python -m src.ingestion.import_listings --all    # imports EVERY listing
+    python -m src.ingestion.import_listings --all --force   # re-sends listings that are already stored too
 
-It is safe to run more than once: each listing gets a fixed ID made from its ad_id, so
-running again updates the same objects instead of creating duplicates.
-(That is also why importing 150 rows first and then --all works: the 150 are simply overwritten.)
+Safe to run more than once, and safe to stop (Ctrl+C) and resume:
+  - each listing gets a fixed ID made from its ad_id, so re-sending updates the same object
+  - listings already stored in Weaviate are skipped, so no Cohere tokens are wasted
 
-What happens to each row:
-    1. missing values are left out entirely (so a missing price is absent, never 0)
-    2. the row is sent to Weaviate in a batch
-    3. Weaviate sends the row's "embed_text" to Cohere and stores the returned vector
+Why it is paced: every listing's "embed_text" is sent to Cohere to be turned into a vector.
+A Cohere trial key allows only about 100,000 tokens per minute (roughly 500 listings), so we
+send small batches, pause between them, and wait + retry if Cohere answers "429 rate limit".
 """
 
 import argparse
 import json
 import random
+import time
 
+from weaviate.classes.data import DataObject
 from weaviate.util import generate_uuid5
 
 from src import config
@@ -31,9 +33,11 @@ from src.ingestion.schema import PROPERTIES
 # Only these keys are sent. Anything else would make Weaviate quietly invent a new property.
 ALLOWED_PROPERTIES = {p.name for p in PROPERTIES}
 
-# How many objects go in one request. Kept modest so a trial Cohere key is less likely to hit
-# rate limits. concurrent_requests=1 means one batch at a time.
-BATCH_SIZE = 50
+# ---------- pacing settings (tune these if you still hit rate limits) ----------
+BATCH_SIZE = 25            # listings per request (~25 x 200 tokens = ~5,000 tokens)
+PAUSE_SECONDS = 4          # pause after every batch, to stay under the per-minute limit
+RETRY_WAIT_SECONDS = 65    # after a rate-limit error, wait a bit more than a minute
+MAX_ATTEMPTS = 5           # give up on a batch after this many tries
 
 
 def load_rows(path):
@@ -77,37 +81,83 @@ def count_objects(collection):
     return collection.aggregate.over_all(total_count=True).total_count
 
 
-def import_rows(collection, rows):
-    """Sends the rows to Weaviate in batches and reports any failures."""
-    skipped = 0
-    with collection.batch.fixed_size(batch_size=BATCH_SIZE, concurrent_requests=1) as batch:
-        for row in rows:
-            properties = to_properties(row)
-            if "ad_id" not in properties:
-                skipped += 1                           # a listing without an ID can't be matched later
-                continue
-            batch.add_object(
-                properties=properties,
-                # a fixed ID built from the ad_id: same listing -> same Weaviate ID, every time
-                uuid=generate_uuid5(f"listing:{properties['ad_id']}"),
-            )
+def stored_ad_ids(collection):
+    """The set of ad_ids that are already stored in Weaviate (so we can skip them)."""
+    found = set()
+    for obj in collection.iterator(return_properties=["ad_id"]):    # walks through every object
+        found.add(obj.properties["ad_id"])
+    return found
 
-    failed = collection.batch.failed_objects           # collected while the batches ran
-    print(f"sent {len(rows) - skipped} objects | rows skipped (no ad_id): {skipped} | failed: {len(failed)}")
-    for item in failed[:5]:                            # show the first few error messages
-        print("   FAILED:", getattr(item, "message", item))
-    return len(failed)
+
+def is_rate_limit(message):
+    """True if an error message is Cohere saying 'too many requests'."""
+    text = str(message).lower()
+    return "429" in text or "rate limit" in text
+
+
+def send_with_retries(collection, data_objects):
+    """Sends one batch. If some objects fail because of the rate limit, waits and resends
+    ONLY the failed ones. Returns the list of objects that still failed at the end."""
+    pending = data_objects
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            result = collection.data.insert_many(pending)
+            errors = result.errors                      # dict: position in 'pending' -> error info
+        except Exception as error:                      # e.g. EVERY object in the batch failed
+            errors = {i: error for i in range(len(pending))}
+
+        if not errors:
+            return []                                   # everything went through
+
+        rate_limited = any(is_rate_limit(getattr(e, "message", e)) for e in errors.values())
+        pending = [pending[i] for i in errors]          # keep only the objects that failed
+        if attempt == MAX_ATTEMPTS or not rate_limited:
+            first_error = next(iter(errors.values()))
+            print("   giving up on", len(pending), "objects:", getattr(first_error, "message", first_error))
+            return pending
+        print(f"   rate limit hit ({len(pending)} objects not stored). "
+              f"Waiting {RETRY_WAIT_SECONDS}s, then retrying (attempt {attempt + 1}/{MAX_ATTEMPTS}) ...")
+        time.sleep(RETRY_WAIT_SECONDS)
+    return pending
+
+
+def import_rows(collection, rows):
+    """Sends the rows to Weaviate in small paced batches. Returns the objects that failed."""
+    data_objects, skipped = [], 0
+    for row in rows:
+        properties = to_properties(row)
+        if "ad_id" not in properties:
+            skipped += 1                               # a listing without an ID can't be matched later
+            continue
+        data_objects.append(DataObject(
+            properties=properties,
+            # a fixed ID built from the ad_id: same listing -> same Weaviate ID, every time
+            uuid=generate_uuid5(f"listing:{properties['ad_id']}"),
+        ))
+    if skipped:
+        print("rows skipped (no ad_id):", skipped)
+
+    total, failed, started = len(data_objects), [], time.time()
+    for start in range(0, total, BATCH_SIZE):
+        failed.extend(send_with_retries(collection, data_objects[start:start + BATCH_SIZE]))
+        done = min(start + BATCH_SIZE, total)
+        if (start // BATCH_SIZE) % 10 == 9 or done == total:          # print progress every 10 batches
+            print(f"  {done}/{total} processed | failed so far: {len(failed)} | {int(time.time() - started)}s elapsed")
+        time.sleep(PAUSE_SECONDS)
+    return failed
 
 
 def main():
     parser = argparse.ArgumentParser(description="Import cleaned listings into Weaviate.")
     parser.add_argument("--all", action="store_true",
                         help="import every listing instead of just the sample")
+    parser.add_argument("--force", action="store_true",
+                        help="also re-send listings that are already stored (spends Cohere tokens again)")
     args = parser.parse_args()
 
     rows = load_rows(OUTPUT_PATH)
     rows = pick_rows(rows, None if args.all else config.LISTINGS_SAMPLE_SIZE)
-    print(f"read {len(rows)} listings from {OUTPUT_PATH.name} to import")
+    print(f"read {len(rows)} listings from {OUTPUT_PATH.name}")
 
     client = get_client()
     try:
@@ -115,9 +165,22 @@ def main():
             raise SystemExit(f"The '{config.LISTINGS_COLLECTION}' collection does not exist. "
                              f"Run: python -m src.ingestion.schema")
         collection = client.collections.use(config.LISTINGS_COLLECTION)
-
         print("objects in the collection before:", count_objects(collection))
-        import_rows(collection, rows)
+
+        if not args.force:
+            stored = stored_ad_ids(collection)
+            wanted = len(rows)
+            rows = [r for r in rows if r.get("ad_id") not in stored]
+            print(f"skipping {wanted - len(rows)} listings that are already stored; {len(rows)} left to send")
+
+        if rows:
+            failed = import_rows(collection, rows)
+            if failed:
+                ids = [f.properties.get("ad_id") for f in failed[:5]]
+                print(f"\n{len(failed)} listings still failed (first ad_ids: {ids}). "
+                      f"Run the same command again: only the missing ones are sent.")
+            else:
+                print("\nall listings were stored.")
         print("objects in the collection after: ", count_objects(collection))
     finally:
         client.close()                                 # always close the connection
