@@ -1,0 +1,44 @@
+Stage 2: hybrid search (alpha = 0.75)
+=====================================
+
+questions: 30 | Hit Rate@5: 86.7% | MRR@5: 0.723 | average latency: 391 ms
+
+compared with the previous stage (Stage 1: pure vector search (alpha = 1.0)):
+   found now, missed before:           1
+   found before, missed now:           0
+   found in both, ranked higher now:   1
+   found in both, ranked lower now:    1
+   unchanged:                          27
+
+| question | style        | expected ad_id | rank | RR   | ms  |
+|----------|--------------|----------------|------|------|-----|
+| q03      | filter-heavy | 100896364      | 3    | 0.33 | 373 |
+| q06      | vague        | 103788586      | 5    | 0.20 | 408 |
+| q07      | filter-heavy | 92990344       | 2    | 0.50 | 392 |
+| q08      | descriptive  | 102882138      | 1    | 1.00 | 376 |
+| q09      | filter-heavy | 101710780      | 3    | 0.33 | 376 |
+| q11      | filter-heavy | 103607666      | -    | 0.00 | 372 |
+| q14      | filter-heavy | 103607557      | 1    | 1.00 | 382 |
+| q16      | descriptive  | 102802569      | 1    | 1.00 | 377 |
+| q17      | vague        | 70608951       | 1    | 1.00 | 480 |
+| q18      | filter-heavy | 103628532      | 1    | 1.00 | 392 |
+| q20      | descriptive  | 103763890      | 1    | 1.00 | 380 |
+| q21      | vague        | 103658209      | 1    | 1.00 | 383 |
+| q23      | descriptive  | 103547608      | 1    | 1.00 | 389 |
+| q26      | descriptive  | 96414936       | 1    | 1.00 | 370 |
+| q27      | filter-heavy | 103359458      | -    | 0.00 | 450 |
+| q30      | descriptive  | 103700639      | 1    | 1.00 | 444 |
+| q31      | vague        | 102133095      | 1    | 1.00 | 421 |
+| q32      | filter-heavy | 102079455      | -    | 0.00 | 378 |
+| q35      | descriptive  | 103780380      | 1    | 1.00 | 390 |
+| q36      | filter-heavy | 97833112       | 2    | 0.50 | 388 |
+| q38      | descriptive  | 102107757      | 1    | 1.00 | 437 |
+| q39      | vague        | 103178916      | -    | 0.00 | 374 |
+| q41      | filter-heavy | 103760077      | 1    | 1.00 | 378 |
+| q43      | vague        | 103073792      | 3    | 0.33 | 374 |
+| q44      | descriptive  | 103780196      | 1    | 1.00 | 373 |
+| q45      | descriptive  | 103801651      | 1    | 1.00 | 372 |
+| q46      | descriptive  | 86046731       | 1    | 1.00 | 370 |
+| q47      | vague        | 103210555      | 2    | 0.50 | 376 |
+| q49      | descriptive  | 98187451       | 1    | 1.00 | 364 |
+| q50      | filter-heavy | 99797644       | 1    | 1.00 | 379 |

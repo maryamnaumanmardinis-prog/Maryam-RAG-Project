@@ -1,0 +1,30 @@
+{"id": "q03", "style": "filter-heavy", "expected_ad_id": 100896364, "rank": 1, "rr": 1.0, "ms": 375.3, "top5": [100896364, 100924995, 80258486, 103797332, 101629550], "candidates": 6}
+{"id": "q06", "style": "vague", "expected_ad_id": 103788586, "rank": 5, "rr": 0.2, "ms": 394.3, "top5": [103729295, 103734479, 103780460, 103552908, 103788586], "candidates": 3793}
+{"id": "q07", "style": "filter-heavy", "expected_ad_id": 92990344, "rank": 1, "rr": 1.0, "ms": 382.5, "top5": [92990344], "candidates": 1}
+{"id": "q08", "style": "descriptive", "expected_ad_id": 102882138, "rank": 1, "rr": 1.0, "ms": 377.2, "top5": [102882138, 102882136, 102984559, 103452025, 102984504], "candidates": 14}
+{"id": "q09", "style": "filter-heavy", "expected_ad_id": 101710780, "rank": 2, "rr": 0.5, "ms": 708.7, "top5": [101710750, 101710780], "candidates": 2}
+{"id": "q11", "style": "filter-heavy", "expected_ad_id": 103607666, "rank": 2, "rr": 0.5, "ms": 367.8, "top5": [103799494, 103607666], "candidates": 2}
+{"id": "q14", "style": "filter-heavy", "expected_ad_id": 103607557, "rank": 1, "rr": 1.0, "ms": 376.3, "top5": [103607557], "candidates": 1}
+{"id": "q16", "style": "descriptive", "expected_ad_id": 102802569, "rank": 1, "rr": 1.0, "ms": 385.4, "top5": [102802569], "candidates": 1}
+{"id": "q17", "style": "vague", "expected_ad_id": 70608951, "rank": 1, "rr": 1.0, "ms": 378.3, "top5": [70608951, 102473857, 103605382, 103793204, 102886577], "candidates": 55}
+{"id": "q18", "style": "filter-heavy", "expected_ad_id": 103628532, "rank": 1, "rr": 1.0, "ms": 424.7, "top5": [103628532, 103758368, 103486413, 100322106, 100417213], "candidates": 16}
+{"id": "q20", "style": "descriptive", "expected_ad_id": 103763890, "rank": 1, "rr": 1.0, "ms": 396.9, "top5": [103763890, 103764321, 103658277, 103658024, 103655710], "candidates": 1618}
+{"id": "q21", "style": "vague", "expected_ad_id": 103658209, "rank": 1, "rr": 1.0, "ms": 393.2, "top5": [103658209, 103789713, 103624792, 94476283, 103802802], "candidates": 9}
+{"id": "q23", "style": "descriptive", "expected_ad_id": 103547608, "rank": 1, "rr": 1.0, "ms": 391.8, "top5": [103547608, 102967493, 103797396, 102843643], "candidates": 4}
+{"id": "q26", "style": "descriptive", "expected_ad_id": 96414936, "rank": 1, "rr": 1.0, "ms": 442.2, "top5": [96414936], "candidates": 1}
+{"id": "q27", "style": "filter-heavy", "expected_ad_id": 103359458, "rank": 2, "rr": 0.5, "ms": 460.6, "top5": [103004645, 103359458], "candidates": 2}
+{"id": "q30", "style": "descriptive", "expected_ad_id": 103700639, "rank": 1, "rr": 1.0, "ms": 436.0, "top5": [103700639, 103323847, 103014181, 101798229, 102785812], "candidates": 1133}
+{"id": "q31", "style": "vague", "expected_ad_id": 102133095, "rank": 1, "rr": 1.0, "ms": 404.0, "top5": [102133095, 103784108, 103089787, 103473643, 102803026], "candidates": 648}
+{"id": "q32", "style": "filter-heavy", "expected_ad_id": 102079455, "rank": 4, "rr": 0.25, "ms": 387.3, "top5": [102693117, 103485585, 103190909, 102079455, 103173867], "candidates": 5}
+{"id": "q35", "style": "descriptive", "expected_ad_id": 103780380, "rank": 1, "rr": 1.0, "ms": 399.8, "top5": [103780380], "candidates": 1}
+{"id": "q36", "style": "filter-heavy", "expected_ad_id": 97833112, "rank": 1, "rr": 1.0, "ms": 394.2, "top5": [97833112, 102495064, 102452522, 101152777, 103644888], "candidates": 5}
+{"id": "q38", "style": "descriptive", "expected_ad_id": 102107757, "rank": 1, "rr": 1.0, "ms": 382.0, "top5": [102107757, 103800952, 101773854, 103796970, 103549889], "candidates": 1241}
+{"id": "q39", "style": "vague", "expected_ad_id": 103178916, "rank": null, "rr": 0.0, "ms": 395.5, "top5": [100891027, 103318297, 103805366, 103211089, 103446974], "candidates": 196}
+{"id": "q41", "style": "filter-heavy", "expected_ad_id": 103760077, "rank": 1, "rr": 1.0, "ms": 378.4, "top5": [103760077, 101518074, 101518072, 103115286, 102197496], "candidates": 10}
+{"id": "q43", "style": "vague", "expected_ad_id": 103073792, "rank": 3, "rr": 0.3333333333333333, "ms": 466.1, "top5": [102725008, 102006980, 103073792, 102725022, 102775286], "candidates": 41}
+{"id": "q44", "style": "descriptive", "expected_ad_id": 103780196, "rank": 1, "rr": 1.0, "ms": 375.4, "top5": [103780196, 103780055, 103154349, 103403504, 103789152], "candidates": 1421}
+{"id": "q45", "style": "descriptive", "expected_ad_id": 103801651, "rank": 1, "rr": 1.0, "ms": 374.2, "top5": [103801651], "candidates": 1}
+{"id": "q46", "style": "descriptive", "expected_ad_id": 86046731, "rank": 1, "rr": 1.0, "ms": 385.9, "top5": [86046731, 103421269, 103421703, 103751057, 103786671], "candidates": 57}
+{"id": "q47", "style": "vague", "expected_ad_id": 103210555, "rank": 2, "rr": 0.5, "ms": 382.0, "top5": [103466174, 103210555, 103643911, 97089343, 103699105], "candidates": 14}
+{"id": "q49", "style": "descriptive", "expected_ad_id": 98187451, "rank": 1, "rr": 1.0, "ms": 403.3, "top5": [98187451, 102890747, 100911351, 102268576, 103421446], "candidates": 18}
+{"id": "q50", "style": "filter-heavy", "expected_ad_id": 99797644, "rank": 1, "rr": 1.0, "ms": 374.4, "top5": [99797644], "candidates": 1}

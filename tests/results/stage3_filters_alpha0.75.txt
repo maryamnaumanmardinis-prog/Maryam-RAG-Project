@@ -1,0 +1,44 @@
+Stage 3: hybrid + metadata filters (alpha = 0.75)
+=================================================
+
+questions: 30 | Hit Rate@5: 96.7% | MRR@5: 0.826 | average latency: 406 ms
+
+compared with the previous stage (Stage 2: hybrid search (alpha = 0.75)):
+   found now, missed before:           3
+   found before, missed now:           0
+   found in both, ranked higher now:   4
+   found in both, ranked lower now:    0
+   unchanged:                          23
+
+| question | style        | expected ad_id | rank | RR   | ms  | listings passing the filters |
+|----------|--------------|----------------|------|------|-----|------------------------------|
+| q03      | filter-heavy | 100896364      | 1    | 1.00 | 375 | 6                            |
+| q06      | vague        | 103788586      | 5    | 0.20 | 394 | 3793                         |
+| q07      | filter-heavy | 92990344       | 1    | 1.00 | 382 | 1                            |
+| q08      | descriptive  | 102882138      | 1    | 1.00 | 377 | 14                           |
+| q09      | filter-heavy | 101710780      | 2    | 0.50 | 709 | 2                            |
+| q11      | filter-heavy | 103607666      | 2    | 0.50 | 368 | 2                            |
+| q14      | filter-heavy | 103607557      | 1    | 1.00 | 376 | 1                            |
+| q16      | descriptive  | 102802569      | 1    | 1.00 | 385 | 1                            |
+| q17      | vague        | 70608951       | 1    | 1.00 | 378 | 55                           |
+| q18      | filter-heavy | 103628532      | 1    | 1.00 | 425 | 16                           |
+| q20      | descriptive  | 103763890      | 1    | 1.00 | 397 | 1618                         |
+| q21      | vague        | 103658209      | 1    | 1.00 | 393 | 9                            |
+| q23      | descriptive  | 103547608      | 1    | 1.00 | 392 | 4                            |
+| q26      | descriptive  | 96414936       | 1    | 1.00 | 442 | 1                            |
+| q27      | filter-heavy | 103359458      | 2    | 0.50 | 461 | 2                            |
+| q30      | descriptive  | 103700639      | 1    | 1.00 | 436 | 1133                         |
+| q31      | vague        | 102133095      | 1    | 1.00 | 404 | 648                          |
+| q32      | filter-heavy | 102079455      | 4    | 0.25 | 387 | 5                            |
+| q35      | descriptive  | 103780380      | 1    | 1.00 | 400 | 1                            |
+| q36      | filter-heavy | 97833112       | 1    | 1.00 | 394 | 5                            |
+| q38      | descriptive  | 102107757      | 1    | 1.00 | 382 | 1241                         |
+| q39      | vague        | 103178916      | -    | 0.00 | 396 | 196                          |
+| q41      | filter-heavy | 103760077      | 1    | 1.00 | 378 | 10                           |
+| q43      | vague        | 103073792      | 3    | 0.33 | 466 | 41                           |
+| q44      | descriptive  | 103780196      | 1    | 1.00 | 375 | 1421                         |
+| q45      | descriptive  | 103801651      | 1    | 1.00 | 374 | 1                            |
+| q46      | descriptive  | 86046731       | 1    | 1.00 | 386 | 57                           |
+| q47      | vague        | 103210555      | 2    | 0.50 | 382 | 14                           |
+| q49      | descriptive  | 98187451       | 1    | 1.00 | 403 | 18                           |
+| q50      | filter-heavy | 99797644       | 1    | 1.00 | 374 | 1                            |
