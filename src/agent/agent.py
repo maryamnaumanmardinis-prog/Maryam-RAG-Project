@@ -62,7 +62,9 @@ SEARCH_TOOL = {
                          "description": "Town or neighbourhood, for example 'Puchong' or 'Ayer Itam'. Only if the user named one."},
                 "property_type": {"type": "string",
                                   "description": "One of: " + ", ".join(VALID_PROPERTY_TYPES) + ". Only if the user asked for a type."},
-                "tenure": {"type": "string", "description": "'Freehold' or 'Leasehold'. Only if the user asked."},
+                "tenure": {"type": "string",
+                           "description": "'Freehold' or 'Leasehold'. Set it whenever the user mentions freehold or leasehold, "
+                                          "including in follow-ups such as 'but still freehold'."},
                 "land_title": {"type": "string", "description": "For example 'Bumi Lot'. Only if the user asked."},
                 "building_name": {"type": "string",
                                   "description": "The exact building name. Only if the user named a specific building."},

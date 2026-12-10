@@ -49,6 +49,7 @@ DISPLAY_PROPERTIES = [
     "ad_id", "building_name", "city", "state", "property_type", "tenure", "land_title",
     "bedrooms", "bathrooms", "size_sqft", "parking", "price_rm",
     "facilities", "description_clean",
+    "train_stations", "malls", "schools",
 ]
 
 # The exact spellings stored in Weaviate. Filters on these fields are exact-match, so
