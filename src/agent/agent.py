@@ -7,11 +7,12 @@ write the answer.
 ONE "TURN" (= one message from the user)
     1. We send the conversation to Command A+ together with ONE tool: search_listings.
     2. Command A+ either answers directly (small talk, follow-ups about listings it already
-       showed) or replies with a TOOL CALL, which means "please run search_listings with
-       these arguments".
+       showed, or a question asking the user for more detail) or replies with a TOOL CALL,
+       which means "please run search_listings with these arguments".
     3. WE run the search. Command A+ never touches Weaviate. The arguments are a query plus
        optional filters, and this is where the filters come from in the real chatbot.
-    4. We send the listings back as the tool result.
+    4. We send the listings back as the tool result. The tool result also tells the model how
+       many searches it has left, because the model reads it right before it writes.
     5. Command A+ writes the final answer from them, citing each listing's ad_id.
 """
 
@@ -19,8 +20,7 @@ import json
 import time
 
 from src import config
-from src.generation.prompts import STATES_IN_DATA
-from src.ingestion.clean_listings import VALID_STATES
+from src.generation.prompts import STATES_IN_DATA, listing_for_model
 from src.retrieval.search import (
     VALID_FACILITIES,
     VALID_PROPERTY_TYPES,
@@ -28,7 +28,8 @@ from src.retrieval.search import (
     stage4_hybrid_filters_rerank,
 )
 
-MAX_TOOL_ROUNDS = 3          # at most this many searches per user message (a safety brake on Cohere calls)
+MAX_TOOL_ROUNDS = 3          # at most this many rounds of searching per user message (a safety brake)
+MAX_SEARCHES_PER_ROUND = 3   # the model may ask for several searches at once (e.g. Kuala Lumpur AND Selangor)
 RESULTS_PER_SEARCH = 5
 RETRY_WAIT_SECONDS = 65      # after a Cohere rate-limit error (trial chat limit: 20 requests per minute)
 
@@ -47,7 +48,9 @@ SEARCH_TOOL = {
             "properties": {
                 "query": {"type": "string",
                           "description": "The user's request in natural language, in their own words."},
-                "min_price": {"type": "integer", "description": "Lowest price in RM. Only if the user gave a lower limit."},
+                "min_price": {"type": "integer",
+                              "description": "Lowest price in RM. ONLY if the user explicitly gave a lower limit "
+                                             "(for example 'above RM 300k'). Never use 0 or 1 as a placeholder: leave it out."},
                 "max_price": {"type": "integer", "description": "Highest price in RM. Only if the user gave an upper limit."},
                 "min_bedrooms": {"type": "integer", "description": "Minimum number of bedrooms. Only if the user mentioned bedrooms."},
                 "max_bedrooms": {"type": "integer", "description": "Maximum number of bedrooms. For an exact number, set this equal to min_bedrooms."},
@@ -57,7 +60,8 @@ SEARCH_TOOL = {
                 "max_size_sqft": {"type": "integer", "description": "Maximum built-up size in square feet."},
                 "min_parking": {"type": "integer", "description": "Minimum number of parking lots."},
                 "state": {"type": "string",
-                          "description": "One of: " + ", ".join(STATE_NAMES) + ". Only if the user named a state."},
+                          "description": "One of: " + ", ".join(STATE_NAMES) + ". Only if the user named a state. "
+                                         "'Klang Valley' means Kuala Lumpur and Selangor: make one search call per state."},
                 "city": {"type": "string",
                          "description": "Town or neighbourhood, for example 'Puchong' or 'Ayer Itam'. Only if the user named one."},
                 "property_type": {"type": "string",
@@ -95,14 +99,12 @@ def message_text(message):
     return "".join(parts).strip()
 
 
-def chat_with_retry(co, messages, force_answer=False):
-    """Calls Command A+. If Cohere says 'rate limit', waits and tries again (up to 3 attempts).
-    force_answer=True forbids more tool calls, so the model MUST write its final answer."""
-    options = {"tool_choice": "NONE"} if force_answer else {}
+def chat_with_retry(co, messages):
+    """Calls Command A+ (always with the tool defined). If Cohere says 'rate limit', waits and
+    tries again, up to 3 attempts."""
     for attempt in range(1, 4):
         try:
-            return co.chat(model=config.CHAT_MODEL, messages=messages, tools=[SEARCH_TOOL],
-                           temperature=0.3, **options)
+            return co.chat(model=config.CHAT_MODEL, messages=messages, tools=[SEARCH_TOOL], temperature=0.3)
         except Exception as error:
             text = str(error).lower()
             rate_limited = "429" in text or "rate limit" in text or "too many" in text
@@ -115,7 +117,7 @@ def chat_with_retry(co, messages, force_answer=False):
 
 def clean_arguments(raw_arguments, fallback_query):
     """Turns what the model sent into (query, filters). The model's output is never trusted blindly:
-    unknown names are dropped, numbers are converted, and empty values are ignored."""
+    unknown names are dropped, numbers are converted, and placeholders and empty values are ignored."""
     try:
         arguments = json.loads(raw_arguments) if isinstance(raw_arguments, str) else dict(raw_arguments or {})
     except (ValueError, TypeError):
@@ -128,9 +130,14 @@ def clean_arguments(raw_arguments, fallback_query):
         if value is None:
             continue
         try:
-            filters[name] = int(float(str(value).replace(",", "")))
+            number = int(float(str(value).replace(",", "")))
         except (ValueError, TypeError):
-            pass                                          # not a number: ignore this filter
+            continue                                       # not a number: ignore this filter
+        if number <= 0:
+            continue                                       # 0 or negative is a placeholder, not a real limit
+        if name in ("min_price", "max_price") and number < 1000:
+            continue                                       # a price under RM 1,000 is a placeholder too
+        filters[name] = number
     for name in TEXT_FILTERS:
         value = arguments.get(name)
         if isinstance(value, str) and value.strip():
@@ -160,13 +167,28 @@ def as_document(data, doc_id=None):
     return {"type": "document", "document": document}
 
 
-def tool_content_for(results):
-    """What we hand back to the model: one document per listing (or a note if nothing matched)."""
-    if not results:
-        return [as_document({"matches": 0,
-                             "note": "No listing passed these filters. You may loosen one filter and search "
-                                     "once more, or tell the user that nothing matched."})]
-    return [as_document(listing_for_model(r), doc_id=r["ad_id"]) for r in results]
+def tool_content_for(results, searches_left):
+    """What we hand back to the model after a search.
+    searches_left = how many more rounds of searching it may still do for this user message.
+    The model reads this right before it writes, so instructions placed here are followed reliably."""
+    if results:
+        content = [as_document(listing_for_model(r), doc_id=r["ad_id"]) for r in results]
+        if searches_left == 0:
+            note = ("This was your LAST allowed search for this message. Do NOT call the tool again. "
+                    "Write your answer now from the listings above.")
+        else:
+            note = ("Write your answer from these listings now. Search again only if the user asked "
+                    "for something different.")
+        content.append(as_document({"note": note}))
+        return content
+
+    if searches_left > 0:
+        note = ("No listing passed these filters. Follow the loosening order in your instructions: loosen ONE "
+                "thing, search once more, and tell the user what you loosened. Or tell the user nothing matched.")
+    else:
+        note = ("Nothing matched and you may NOT search again. Tell the user honestly, say what you tried, "
+                "and suggest which requirement to loosen.")
+    return [as_document({"matches": 0, "note": note})]
 
 
 # =============================================================================
@@ -180,20 +202,22 @@ def answer_turn(co, listings, messages, user_text, alpha, use_rerank):
     response = None
 
     for round_number in range(MAX_TOOL_ROUNDS + 1):
-        last_round = round_number == MAX_TOOL_ROUNDS       # no more searches allowed: the model must answer now
-        response = chat_with_retry(co, messages, force_answer=last_round)
+        response = chat_with_retry(co, messages)
         stats["chat_calls"] += 1
 
         if not response.message.tool_calls:
             break                                          # the model wrote an answer: we are done
-        if last_round:
-            response = None                                # it asked for a tool anyway: fall back to a canned message
+        if round_number == MAX_TOOL_ROUNDS:
+            response = None                                # it still wants to search after the limit: give up politely
             break
 
+        searches_left = MAX_TOOL_ROUNDS - round_number - 1  # rounds it may still use after this one
         messages.append(response.message)                  # keep the model's tool request in the history
-        for tool_call in response.message.tool_calls:
+        for position, tool_call in enumerate(response.message.tool_calls):
             if tool_call.function.name != "search_listings":
                 content = [as_document({"error": "unknown tool"})]
+            elif position >= MAX_SEARCHES_PER_ROUND:
+                content = [as_document({"error": "too many searches at once; this one was skipped"})]
             else:
                 query, filters = clean_arguments(tool_call.function.arguments, user_text)
                 stage = 4 if use_rerank else 3
@@ -202,7 +226,7 @@ def answer_turn(co, listings, messages, user_text, alpha, use_rerank):
                     results = run_search(listings, query, filters, alpha, use_rerank)
                     stats["searches"] += 1
                     print(f"   [found ] {len(results)} listings: " + ", ".join(str(r["ad_id"]) for r in results))
-                    content = tool_content_for(results)
+                    content = tool_content_for(results, searches_left)
                 except Exception as error:                 # tell the model, so it can answer gracefully
                     print(f"   [error ] the search failed: {error}")
                     content = [as_document({"error": "the search failed, please apologise to the user"})]

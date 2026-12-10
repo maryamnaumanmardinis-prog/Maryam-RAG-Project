@@ -11,12 +11,15 @@ Commands inside the chat:
     /quit     leave
 """
 
-import cohere
+import warnings
 
+import cohere
 from src import config
-from src.agent.agent import answer_turn
 from src.generation.prompts import SYSTEM_PROMPT
+from src.agent.agent import answer_turn
 from src.retrieval.search import open_listings
+
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="cohere")
 
 HELP = ("Commands:  /rerank (switch Stage 3 <-> Stage 4)   /reset (new conversation)   /help   /quit\n"
         "Try:       3 bedroom condo in Penang with a pool and gym under RM 600k")
