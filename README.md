@@ -4,10 +4,6 @@ A terminal chatbot that recommends Malaysian condominium listings. It combines *
 
 I built it to learn how RAG works end to end, and I measured each design choice on a set of test questions.
 
-**Video walkthrough:** [![Watch the video](https://img.youtube.com/vi/YOUR_VIDEO_ID/maxresdefault.jpg)](https://www.youtube.com/watch?v=YOUR_VIDEO_ID)
-
-![Agent demo](docs/images/agent_demo.png)
-
 ## What it does
 
 You type a request like *"3 bedroom condo in Penang with a pool and gym under 600k"*. The agent:
@@ -125,6 +121,8 @@ pip install -r requirements.txt
 cp .env.example .env        # then fill in WEAVIATE_URL, WEAVIATE_API_KEY, COHERE_API_KEY
 ```
 
+mkdir -p data/raw/listings
+
 Download `houses.csv` from the Kaggle page above into `data/raw/listings/`, then:
 
 ```bash
@@ -139,7 +137,7 @@ python -m src.main                           # the chatbot
 
 ```
 src/
-  config.py                settings and chosen alpha
+  config.py                settings and the chosen alpha
   client.py                Weaviate connection
   main.py                  terminal chatbot
   agent/agent.py           tool-use loop with Command A+
@@ -148,8 +146,13 @@ src/
   retrieval/search.py      the four pipeline stages
 tests/
   golden_set.jsonl         the 50 questions
-  evaluate.py              the evaluation runner
-  results/                 saved results
+  make_golden_set.py       picks the listings the questions were written from
+  evaluate.py              stage-by-stage evaluation runner
+  extra_metrics.py         Hit@1 / Hit@3 / Hit@5 from the saved results
+  show_misses.py           lists the questions each stage missed
+  results/                 saved results and summary.md
+.env.example               template for your API keys
+requirements.txt
 ```
 
 ## Credits
