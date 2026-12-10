@@ -8,3 +8,4 @@ data/processed/
 data/raw/listings/
 tests/golden_candidates.txt
 tests/golden_candidates*.txt
+notebooks/
