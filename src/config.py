@@ -17,6 +17,10 @@ FAQ_DIR = RAW_DIR / "faq"
 # ---------- Secrets (read from .env) ----------
 load_dotenv(PROJECT_ROOT / ".env")
 
+# ---------- Chosen by the evaluation (tests/evaluate.py) ----------
+HYBRID_ALPHA = 0.75          # best MRR on the 20 tune questions
+AGENT_USE_RERANK = False     # False = Stage 3 inside the chatbot, True = Stage 4
+
 
 def _require(name: str) -> str:
     """Return an environment variable, or fail with a clear message."""
