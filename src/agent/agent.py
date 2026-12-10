@@ -19,7 +19,7 @@ import json
 import time
 
 from src import config
-from src.generation.prompts import listing_for_model
+from src.generation.prompts import STATES_IN_DATA
 from src.ingestion.clean_listings import VALID_STATES
 from src.retrieval.search import (
     VALID_FACILITIES,
@@ -32,7 +32,7 @@ MAX_TOOL_ROUNDS = 3          # at most this many searches per user message (a sa
 RESULTS_PER_SEARCH = 5
 RETRY_WAIT_SECONDS = 65      # after a Cohere rate-limit error (trial chat limit: 20 requests per minute)
 
-STATE_NAMES = sorted(set(VALID_STATES.values()))
+STATE_NAMES = STATES_IN_DATA
 
 # The tool definition. Command A+ reads these descriptions to decide how to fill in each argument,
 # so they are written as instructions to it.
@@ -93,11 +93,14 @@ def message_text(message):
     return "".join(parts).strip()
 
 
-def chat_with_retry(co, messages):
-    """Calls Command A+. If Cohere says 'rate limit', waits and tries again (up to 3 attempts)."""
+def chat_with_retry(co, messages, force_answer=False):
+    """Calls Command A+. If Cohere says 'rate limit', waits and tries again (up to 3 attempts).
+    force_answer=True forbids more tool calls, so the model MUST write its final answer."""
+    options = {"tool_choice": "NONE"} if force_answer else {}
     for attempt in range(1, 4):
         try:
-            return co.chat(model=config.CHAT_MODEL, messages=messages, tools=[SEARCH_TOOL], temperature=0.3)
+            return co.chat(model=config.CHAT_MODEL, messages=messages, tools=[SEARCH_TOOL],
+                           temperature=0.3, **options)
         except Exception as error:
             text = str(error).lower()
             rate_limited = "429" in text or "rate limit" in text or "too many" in text
@@ -175,13 +178,14 @@ def answer_turn(co, listings, messages, user_text, alpha, use_rerank):
     response = None
 
     for round_number in range(MAX_TOOL_ROUNDS + 1):
-        response = chat_with_retry(co, messages)
+        last_round = round_number == MAX_TOOL_ROUNDS       # no more searches allowed: the model must answer now
+        response = chat_with_retry(co, messages, force_answer=last_round)
         stats["chat_calls"] += 1
 
         if not response.message.tool_calls:
             break                                          # the model wrote an answer: we are done
-        if round_number == MAX_TOOL_ROUNDS:
-            response = None                                # it still wants more searches: give up
+        if last_round:
+            response = None                                # it asked for a tool anyway: fall back to a canned message
             break
 
         messages.append(response.message)                  # keep the model's tool request in the history
