@@ -97,7 +97,7 @@ By question type (Hit Rate / MRR):
 - **Filters were the biggest gain.** Questions with numbers (price, bedrooms, parking) went from 73% to 100% found, because embeddings can't compare numbers but filters can.
 - **Hybrid barely beat pure vector.** The questions are written in natural language, so meaning mattered more than exact words. The tuning favored a vector-heavy blend.
 - **Rerank helped ranking, not coverage.** Same hit rate, but the correct listing was first more often (80% vs 73%) and cost about 550 ms extra. 7 questions improved and 2 got worse, so with 30 questions this is a hint, not proof.
-- **One vague question was never found** at any stage; vague questions have little to separate one listing from its neighbours.
+- **One vague question was never found at any stage.** "A newer unit in Cheras close to an MRT station and a shopping centre" fits dozens of Cheras listings equally well, and its correct listing has a very short description, so nothing separates it from its neighbours. In the chatbot, a request this loose is better handled by asking a follow-up question.
 
 ### Limitations
 - Only 30 test questions, so differences under about 10 points can be luck.
