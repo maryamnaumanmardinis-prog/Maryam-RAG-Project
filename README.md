@@ -101,12 +101,14 @@ By question type (Hit Rate / MRR):
 
 ### Limitations
 - Only 30 test questions, so differences under about 10 points can be luck.
-- Stages 3 and 4 use ideal filters; the real agent can mis-extract (during testing it once ignored "still freehold").
+- Stages 3 and 4 use ideal filters; the real agent can mis-extract (during testing it once ignored "still freehold"). I did not measure the chatbot's own end-to-end accuracy, and in manual testing it sometimes added unsupported claims until I tightened its prompt.
 - The golden set has one correct listing per question, but other listings may also fit, so scores are conservative.
 - Free-text descriptions may still contain agents' names or registration codes. The chatbot is told never to repeat them.
 - The listings are a 3-year-old scrape, so prices are historical.
 - Scope: listings only. FAQ and lease-document search were planned and cut.
 - Cohere trial keys limit usage (tokens per minute, calls per month), so the evaluation paces itself.
+- "Cheapest" or "biggest" in the chatbot means among the 5 results it retrieved, not across the whole database.
+- Nearby places (train stations, malls, schools) exist for only about 4% to 24% of listings, so the chatbot often says it cannot confirm what is nearby.
 
 ## Setup
 
@@ -154,6 +156,8 @@ tests/
 .env.example               template for your API keys
 requirements.txt
 ```
+## How this was built
+I built this project with Claude as an AI pair-programmer. It wrote most of the code. I chose the scope and dataset, designed the four pipeline stages and the evaluation, ran every experiment, debugged the failures, and tuned the agent's prompts.
 
 ## Credits
 Data: Marcus Chan, [Malaysian Condominium Prices Data](https://www.kaggle.com/datasets/mcpenguin/raw-malaysian-housing-prices-data) (Kaggle). Built with Weaviate and Cohere. The listings are public ads from a scrape; the repo contains no listing data.
